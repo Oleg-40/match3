@@ -259,7 +259,7 @@ class GameView(context: Context) : View(context) {
         smallPaint.textAlign = Paint.Align.CENTER
         canvas.drawText("Ракета: " + rocketsAvailable, btnX, btnY + smallPaint.textSize * 0.35f, smallPaint)
 
-        textPaint.textAlign = Paint.Align.CENTER
+                textPaint.textAlign = Paint.Align.CENTER
     }
 
     private fun rocketButtonBounds(): Array<Float> {
@@ -274,6 +274,10 @@ class GameView(context: Context) : View(context) {
         val cy = rect.centerY()
         val rad = cellSize * 0.36f
 
+        when (type) {
+            TileType.JADE -> {
+                paint.color = Color.parseColor("#2E8B57")
+                canvas.drawRoundRect(RectF(cx - rad, cy - rad, cx + rad, cy + rad), rad * 0.4f, rad * 0.4f, paint)
         when (type) {
             TileType.JADE -> {
                 paint.color = Color.parseColor("#2E8B57")
