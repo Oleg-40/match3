@@ -216,5 +216,7 @@ class Progress(context: Context) {
         return true
     }
 
-    var rockets: Int
+        var rockets: Int
         get() = prefs.getInt("rockets", 0)
+        set(v) = prefs.edit().putInt("rockets", v.coerceAtLeast(0)).apply()
+}
