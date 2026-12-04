@@ -316,7 +316,8 @@ var cups = config.cupsOnBoard
             }
             TileType.INGOT -> {
                 paint.color = Color.parseColor("#D9A521")
-                val path = android.graphics.Path()path.moveTo(cx - rad, cy + rad * 0.5f)
+                val path = android.graphics.Path()
+                path.moveTo(cx - rad, cy + rad * 0.5f)
                 path.lineTo(cx - rad * 0.6f, cy - rad * 0.4f)
                 path.lineTo(cx + rad * 0.6f, cy - rad * 0.4f)
                 path.lineTo(cx + rad, cy + rad * 0.5f)
