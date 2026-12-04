@@ -237,7 +237,8 @@ class GameView(context: Context) : View(context) {
 
         var line = "Цель:"
         if (goal.scoreTarget > 0) line = "Очки $score/${goal.scoreTarget}"
-        if (goal.tileTarget > 0) line += "   Фишки $collectedTiles/${goal.tileTarget}"if (goal.needCups) line += "   Кружки $cupsLeft"
+        if (goal.tileTarget > 0) line += "   Фишки $collectedTiles/${goal.tileTarget}"
+        if (goal.needCups) line += "   Кружки $cupsLeft"
         if (goal.needHoney) line += "   Мёд $honeyLeft"
         if (goal.needCarpet) line += "   Ковёр $carpetDone/$carpetTotal"
 
