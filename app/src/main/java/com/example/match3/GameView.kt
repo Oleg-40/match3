@@ -69,6 +69,51 @@ class GameView(context: Context) : View(context) {
 
     var onWin: (() -> Unit)? = null
     var onLose: (() -> Unit)? = null
+    var onRocketUsed: (() -> Unit)? = null
+
+    var rocketsAvailable = 0
+    private var rocketMode = false
+
+    fun setRockets(count: Int) {
+        rocketsAvailable = count
+        invalidate()
+    }
+
+    fun toggleRocketMode() {
+        if (rocketsAvailable <= 0) return
+        rocketMode = !rocketMode
+        invalidate()
+    }
+
+    private fun fireRocket() {
+        if (rocketsAvailable <= 0) return
+        rocketsAvailable--
+        rocketMode = false
+
+        val goalType = cfg?.goal?.tileType
+        for (c in 0 until N) {
+            val t = board[0][c] ?: continue
+            if (!t.isCarpet) {
+                t.isCarpet = true
+                carpetDone++
+            }
+            if (goalType != null && t.type == goalType && !t.isCup && !t.isHoney) collectedTiles++
+        }
+
+        for (c in 0 until N) {
+            if (board[1][c]?.isHoney == true) {
+                board[1][c] = Tile(TileType.values().random(random))
+                honeyLeft = (honeyLeft - 1).coerceAtLeast(0)
+            }
+        }
+
+        for (c in 0 until N) board[0][c] = null
+        score += N * 15
+        collapse()
+        onRocketUsed?.invoke()
+        checkState()
+        invalidate()
+    }
 
     fun startLevel(config: LevelConfig) {
         cfg = config
@@ -92,8 +137,7 @@ class GameView(context: Context) : View(context) {
             findLines().forEach { (r, c) -> board[r][c] = Tile(pickType(config)) }
         }
 
-        var cups = config.cupsOnBoard
-        var guard = 0
+        var cups = config.cupsOnBoardvar guard = 0
         while (cups > 0 && guard++ < 500) {
             val r = random.nextInt(3)
             val c = random.nextInt(N)
@@ -125,7 +169,7 @@ class GameView(context: Context) : View(context) {
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         val margin = w * 0.03f
-      cellSize = (w - margin * 2) / N
+        cellSize = (w - margin * 2) / N
         boardLeft = margin
         boardTop = h * 0.16f
         textPaint.textSize = w * 0.05f
@@ -193,14 +237,34 @@ class GameView(context: Context) : View(context) {
 
         var line = "Цель:"
         if (goal.scoreTarget > 0) line = "Очки $score/${goal.scoreTarget}"
-        if (goal.tileTarget > 0) line += "   Фишки $collectedTiles/${goal.tileTarget}"
-        if (goal.needCups) line += "   Кружки $cupsLeft"
+        if (goal.tileTarget > 0) line += "   Фишки $collectedTiles/${goal.tileTarget}"if (goal.needCups) line += "   Кружки $cupsLeft"
         if (goal.needHoney) line += "   Мёд $honeyLeft"
         if (goal.needCarpet) line += "   Ковёр $carpetDone/$carpetTotal"
 
         smallPaint.textAlign = Paint.Align.LEFT
         canvas.drawText(line, boardLeft, y2, smallPaint)
+
+        val btnR = width * 0.075f
+        val btnX = width - boardLeft - btnR
+        val btnY = boardTop + N * cellSize + btnR + 20f
+        paint.color = if (rocketMode) Color.parseColor("#FFB300") else Color.parseColor("#5B2E1E")
+        canvas.drawCircle(btnX, btnY, btnR, paint)
+        paint.color = Color.parseColor("#FFD277")
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 4f
+        canvas.drawCircle(btnX, btnY, btnR, paint)
+        paint.style = Paint.Style.FILL
+        smallPaint.textAlign = Paint.Align.CENTER
+        canvas.drawText("Ракета: " + rocketsAvailable, btnX, btnY + smallPaint.textSize * 0.35f, smallPaint)
+
         textPaint.textAlign = Paint.Align.CENTER
+    }
+
+    private fun rocketButtonBounds(): Array<Float> {
+        val btnR = width * 0.075f
+        val btnX = width - boardLeft - btnR
+        val btnY = boardTop + N * cellSize + btnR + 20f
+        return arrayOf(btnX, btnY, btnR)
     }
 
     private fun drawTile(canvas: Canvas, rect: RectF, type: TileType) {
@@ -249,8 +313,7 @@ class GameView(context: Context) : View(context) {
             }
             TileType.INGOT -> {
                 paint.color = Color.parseColor("#D9A521")
-                val path = android.graphics.Path()
-                path.moveTo(cx - rad, cy + rad * 0.5f)
+                val path = android.graphics.Path()path.moveTo(cx - rad, cy + rad * 0.5f)
                 path.lineTo(cx - rad * 0.6f, cy - rad * 0.4f)
                 path.lineTo(cx + rad * 0.6f, cy - rad * 0.4f)
                 path.lineTo(cx + rad, cy + rad * 0.5f)
@@ -297,7 +360,7 @@ class GameView(context: Context) : View(context) {
                 val b = board[r - 1][c]
                 if (a != null && b != null && !a.isCup && !a.isHoney && !b.isCup && !b.isHoney && a.type == b.type) {
                     run++
-                  } else {
+                } else {
                     if (run >= 3) for (k in (r - run) until r) found.add(k to c)
                     run = 1
                 }
@@ -354,8 +417,7 @@ class GameView(context: Context) : View(context) {
         board[r1][c1] = b
         board[r2][c2] = a
 
-        if (findLines().isEmpty()) {
-            board[r1][c1] = a
+        if (findLines().isEmpty()) {board[r1][c1] = a
             board[r2][c2] = b
             return
         }
@@ -451,6 +513,16 @@ class GameView(context: Context) : View(context) {
     override fun onTouchEvent(event: MotionEvent): Boolean {
         if (finished) return true
 
+        if (event.actionMasked == MotionEvent.ACTION_UP) {
+            val b = rocketButtonBounds()
+            val dx = event.x - b[0]
+            val dy = event.y - b[1]
+            if (dx * dx + dy * dy <= b[2] * b[2]) {
+                toggleRocketMode()
+                return true
+            }
+        }
+
         val c = ((event.x - boardLeft) / cellSize).toInt()
         val r = ((event.y - boardTop) / cellSize).toInt()
         if (r !in 0 until N || c !in 0 until N) return true
@@ -464,17 +536,26 @@ class GameView(context: Context) : View(context) {
                 selectedRow = r
                 selectedCol = c
             }
-            MotionEvent.ACTION_MOVE -> {
-                val dx = event.x - dragStartX
+            MotionEvent.ACTION_MOVE -> {val dx = event.x - dragStartX
                 val dy = event.y - dragStartY
                 if (abs(dx) > SWIPE_THRESHOLD || abs(dy) > SWIPE_THRESHOLD) {
+                    if (rocketMode && abs(dy) > abs(dx) && dy < 0) {
+                        fireRocket()
+                        selectedRow = -1
+                        selectedCol = -1
+                        dragStartRow = -1
+                        dragStartCol = -1
+                        return true
+                    }
                     var tr = dragStartRow
                     var tc = dragStartCol
                     if (abs(dx) > abs(dy)) tc += if (dx > 0) 1 else -1
                     else tr += if (dy > 0) 1 else -1
                     if (tr in 0 until N && tc in 0 until N) trySwap(dragStartRow, dragStartCol, tr, tc)
-                    selectedRow = -1; selectedCol = -1
-                    dragStartRow = -1; dragStartCol = -1
+                    selectedRow = -1
+                    selectedCol = -1
+                    dragStartRow = -1
+                    dragStartCol = -1
                 }
             }
             MotionEvent.ACTION_UP -> {
