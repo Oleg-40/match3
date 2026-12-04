@@ -190,17 +190,17 @@ class GameView(context: Context) : View(context) {
             canvas.drawRect(rect, paint)
 
             paint.color = Color.parseColor("#5B2E1E")
-            canvas.drawRect(rect.inset(cellSize * 0.04f, cellSize * 0.04f), paint)
+            canvas.drawRect(inset(rect, cellSize * 0.04f), paint)
 
             val tile = board[r][c] ?: continue
 
             if (tile.isCarpet) {
                 paint.color = Color.parseColor("#8B4A2D")
-                canvas.drawRect(rect.inset(cellSize * 0.04f, cellSize * 0.04f), paint)
+                canvas.drawRect(inset(rect, cellSize * 0.04f), paint)
                 paint.color = Color.parseColor("#B87333")
                 paint.style = Paint.Style.STROKE
                 paint.strokeWidth = 2f
-                canvas.drawRect(rect.inset(cellSize * 0.09f, cellSize * 0.09f), paint)
+                canvas.drawRect(inset(rect, cellSize * 0.09f), paint)
                 paint.style = Paint.Style.FILL
             }
 
@@ -219,7 +219,7 @@ class GameView(context: Context) : View(context) {
                 paint.color = Color.parseColor("#FFE4A0")
                 paint.style = Paint.Style.STROKE
                 paint.strokeWidth = 6f
-                canvas.drawRect(rect.inset(6f, 6f), paint)
+                canvas.drawRect(inset(rect, 6f), paint)
                 paint.style = Paint.Style.FILL
             }
         }
