@@ -278,10 +278,6 @@ private fun inset(r: RectF, d: Float): RectF = RectF(r.left + d, r.top + d, r.ri
             TileType.JADE -> {
                 paint.color = Color.parseColor("#2E8B57")
                 canvas.drawRoundRect(RectF(cx - rad, cy - rad, cx + rad, cy + rad), rad * 0.4f, rad * 0.4f, paint)
-        when (type) {
-            TileType.JADE -> {
-                paint.color = Color.parseColor("#2E8B57")
-                canvas.drawRoundRect(RectF(cx - rad, cy - rad, cx + rad, cy + rad), rad * 0.4f, rad * 0.4f, paint)
                 paint.color = Color.parseColor("#7FD6A0")
                 paint.style = Paint.Style.STROKE
                 paint.strokeWidth = 3f
@@ -301,6 +297,7 @@ private fun inset(r: RectF, d: Float): RectF = RectF(r.left + d, r.top + d, r.ri
                 canvas.drawRect(cx - rad * 0.5f, cy - rad * 1.1f, cx + rad * 0.5f, cy - rad * 0.7f, paint)
                 canvas.drawRect(cx - rad * 0.5f, cy + rad * 0.7f, cx + rad * 0.5f, cy + rad * 1.1f, paint)
             }
+            TileType.FAN -> {
             TileType.FAN -> {
                 val shader = RadialGradient(cx, cy + rad, rad * 1.6f,
                     intArrayOf(Color.parseColor("#E8A020"), Color.parseColor("#D8452B")), null, Shader.TileMode.CLAMP)
