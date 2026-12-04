@@ -139,8 +139,8 @@ var cups = config.cupsOnBoard
         }
 
         var cups =
-        config.cupsOnBoardvar 
-        guard = 0
+        config.cupsOnBoard
+        var guard = 0
         while (cups > 0 && guard++ < 500) {
             val r = random.nextInt(3)
             val c = random.nextInt(N)
