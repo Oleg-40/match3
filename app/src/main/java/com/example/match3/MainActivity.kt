@@ -187,8 +187,8 @@ class MainActivity : Activity() {
         gv.onWin = {
             runOnUiThread {
                 val extra = gv.movesLeft * 5
-                progress.coins += cfg.coinsForClear + extraprogress.unlockedLevel = (level + 1).coerceAtMost(Levels.TOTAL)
-                showResult(true, cfg)
+            progress.coins += cfg.coinsForClear + extra
+progress.unlockedLevel = (level + 1).coerceAtMost(Levels.TOTAL)
             }
         }
         gv.onLose = {
