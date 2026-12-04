@@ -105,6 +105,7 @@ class MainActivity : Activity() {
             btn.setTextColor(if (unlocked) Color.WHITE else Color.parseColor("#7A6A5A"))
             btn.setBackgroundColor(
                 
+                if (i == progress.unlockedLevel) Color.parseColor("#FFB300")
                 else if (unlocked) Color.parseColor("#8B4A2D")
                 else Color.parseColor("#2A2018")
             )
