@@ -78,8 +78,8 @@ class MainActivity : Activity() {
     private fun showLevels() {
         val scroll = ScrollView(this)
         val grid = LinearLayout(this)
-        grid.orientation = LinearLayout.VERTICALgrid.setPadding(30, 30, 30, 30)
-        scroll.addView(grid)
+                grid.orientation = LinearLayout.VERTICAL
+        grid.setPadding(30, 30, 30, 30)
 
         val header = TextView(this)
         header.text = "Уровни   Монет: ${progress.coins}"
@@ -104,7 +104,7 @@ class MainActivity : Activity() {
             btn.isEnabled = unlocked
             btn.setTextColor(if (unlocked) Color.WHITE else Color.parseColor("#7A6A5A"))
             btn.setBackgroundColor(
-                if (i == progress.unlockedLevel) Color.parseColor("#FFB300")
+                
                 else if (unlocked) Color.parseColor("#8B4A2D")
                 else Color.parseColor("#2A2018")
             )
@@ -188,7 +188,7 @@ class MainActivity : Activity() {
             runOnUiThread {
                 val extra = gv.movesLeft * 5
             progress.coins += cfg.coinsForClear + extra
-progress.unlockedLevel = (level + 1).coerceAtMost(Levels.TOTAL)
+                progress.unlockedLevel = (level + 1).coerceAtMost(Levels.TOTAL)
             }
         }
         gv.onLose = {
