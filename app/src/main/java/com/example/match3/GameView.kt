@@ -268,7 +268,7 @@ class GameView(context: Context) : View(context) {
         val btnY = boardTop + N * cellSize + btnR + 20f
         return arrayOf(btnX, btnY, btnR)
     }
-
+private fun inset(r: RectF, d: Float): RectF = RectF(r.left + d, r.top + d, r.right - d, r.bottom - d)
     private fun drawTile(canvas: Canvas, rect: RectF, type: TileType) {
         val cx = rect.centerX()
         val cy = rect.centerY()
