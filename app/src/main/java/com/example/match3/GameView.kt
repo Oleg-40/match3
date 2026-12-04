@@ -78,7 +78,8 @@ class GameView(context: Context) : View(context) {
         rocketsAvailable = count
         invalidate()
     }
-
+var cups = config.cupsOnBoard
+        var guard = 0
     fun toggleRocketMode() {
         if (rocketsAvailable <= 0) return
         rocketMode = !rocketMode
