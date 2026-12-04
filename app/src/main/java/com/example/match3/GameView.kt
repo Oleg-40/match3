@@ -138,8 +138,7 @@ var cups = config.cupsOnBoard
             findLines().forEach { (r, c) -> board[r][c] = Tile(pickType(config)) }
         }
 
-        var cups =
-        config.cupsOnBoard
+        var cups = config.cupsOnBoard
         var guard = 0
         while (cups > 0 && guard++ < 500) {
             val r = random.nextInt(3)
