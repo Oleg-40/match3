@@ -20,7 +20,8 @@ data class Tile(
     val type: TileType,
     var isCup: Boolean = false,
     var isHoney: Boolean = false,
-    var isCarpet: Boolean = false
+    var isCarpet: Boolean = false,
+    var isBall: Boolean = false
 )
 
 class GameView(context: Context) : View(context) {
@@ -74,8 +75,16 @@ class GameView(context: Context) : View(context) {
     var rocketsAvailable = 0
     private var rocketMode = false
 
+    var ballsAvailable = 0
+    var onBallUsed: (() -> Unit)? = null
+
     fun setRockets(count: Int) {
         rocketsAvailable = count
+        invalidate()
+    }
+
+    fun setBalls(count: Int) {
+        ballsAvailable = count
         invalidate()
     }
 
@@ -132,8 +141,7 @@ class GameView(context: Context) : View(context) {
     private fun fillBoard(config: LevelConfig) {
         for (r in 0 until N) for (c in 0 until N) {
             board[r][c] = Tile(pickType(config))
-        }
-        while (findLines().isNotEmpty()) {
+        }while (findLines().isNotEmpty()) {
             findLines().forEach { (r, c) -> board[r][c] = Tile(pickType(config)) }
         }
 
@@ -211,6 +219,8 @@ class GameView(context: Context) : View(context) {
                 canvas.drawCircle(rect.centerX(), rect.centerY(), cellSize * 0.2f, paint)
             } else if (tile.isCup) {
                 drawCup(canvas, rect)
+            } else if (tile.isBall) {
+                drawBall(canvas, rect)
             } else {
                 drawTile(canvas, rect, tile.type)
             }
@@ -223,28 +233,63 @@ class GameView(context: Context) : View(context) {
                 paint.style = Paint.Style.FILL
             }
         }
-        invalidate()
     }
 
     private fun drawHud(canvas: Canvas) {
         val goal = cfg?.goal ?: return
         val y1 = boardTop * 0.35f
-        val y2 = boardTop * 0.78f
+        val y2 = boardTop * 0.80f
 
         textPaint.textAlign = Paint.Align.LEFT
         canvas.drawText("Ходы: $movesLeft", boardLeft, y1, textPaint)
         textPaint.textAlign = Paint.Align.RIGHT
         canvas.drawText("Очки: $score", width - boardLeft, y1, textPaint)
 
-        var line = "Цель:"
-        if (goal.scoreTarget > 0) line = "Очки $score/${goal.scoreTarget}"
-        if (goal.tileTarget > 0) line += "   Фишки $collectedTiles/${goal.tileTarget}"
-        if (goal.needCups) line += "   Кружки $cupsLeft"
-        if (goal.needHoney) line += "   Мёд $honeyLeft"
-        if (goal.needCarpet) line += "   Ковёр $carpetDone/$carpetTotal"
+        val icon = cellSize * 0.62fval rowH = cellSize * 0.72f
+        var rowY = y2 - cellSize * 0.30f
+        var rowX = boardLeft
 
-        smallPaint.textAlign = Paint.Align.LEFT
-        canvas.drawText(line, boardLeft, y2, smallPaint)
+        if (goal.scoreTarget > 0) {
+            drawGoalText(canvas, rowX, rowY, "Очки $score/${goal.scoreTarget}")
+            rowY += rowH
+            rowX = boardLeft
+        }
+
+        if (goal.tileTarget > 0 && goal.tileType != null) {
+            val r = RectF(rowX, rowY - icon / 2f, rowX + icon, rowY + icon / 2f)
+            drawTile(canvas, r, goal.tileType)
+            drawGoalText(canvas, rowX + icon + 12f, rowY, "$collectedTiles/${goal.tileTarget}")
+            rowY += rowH
+            rowX = boardLeft
+        }
+
+        if (goal.needCups) {
+            drawCup(canvas, RectF(rowX, rowY - icon / 2f, rowX + icon, rowY + icon / 2f))
+            drawGoalText(canvas, rowX + icon + 12f, rowY, "$cupsLeft")
+            rowY += rowH
+            rowX = boardLeft
+        }
+
+        if (goal.needHoney) {
+            paint.color = Color.parseColor("#E8A020")
+            canvas.drawCircle(rowX + icon / 2f, rowY, icon * 0.42f, paint)
+            paint.color = Color.parseColor("#B87318")
+            canvas.drawCircle(rowX + icon / 2f, rowY, icon * 0.22f, paint)
+            drawGoalText(canvas, rowX + icon + 12f, rowY, "$honeyLeft")
+            rowY += rowH
+            rowX = boardLeft
+        }
+
+        if (goal.needCarpet) {
+            paint.color = Color.parseColor("#8B4A2D")
+            canvas.drawRect(RectF(rowX, rowY - icon / 2f, rowX + icon, rowY + icon / 2f), paint)
+            paint.color = Color.parseColor("#B87333")
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = 3f
+            canvas.drawRect(RectF(rowX + 4f, rowY - icon / 2f + 4f, rowX + icon - 4f, rowY + icon / 2f - 4f), paint)
+            paint.style = Paint.Style.FILL
+            drawGoalText(canvas, rowX + icon + 12f, rowY, "$carpetDone/$carpetTotal")
+        }
 
         val btnR = width * 0.075f
         val btnX = width - boardLeft - btnR
@@ -258,8 +303,12 @@ class GameView(context: Context) : View(context) {
         paint.style = Paint.Style.FILL
         smallPaint.textAlign = Paint.Align.CENTER
         canvas.drawText("Ракета: " + rocketsAvailable, btnX, btnY + smallPaint.textSize * 0.35f, smallPaint)
+        smallPaint.textAlign = Paint.Align.LEFT
+    }
 
-                textPaint.textAlign = Paint.Align.CENTER
+    private fun drawGoalText(canvas: Canvas, x: Float, cy: Float, text: String) {
+        smallPaint.textAlign = Paint.Align.LEFT
+        canvas.drawText(text, x, cy + smallPaint.textSize * 0.35f, smallPaint)
     }
 
     private fun rocketButtonBounds(): Array<Float> {
@@ -268,11 +317,13 @@ class GameView(context: Context) : View(context) {
         val btnY = boardTop + N * cellSize + btnR + 20f
         return arrayOf(btnX, btnY, btnR)
     }
-private fun inset(r: RectF, d: Float): RectF = RectF(r.left + d, r.top + d, r.right - d, r.bottom - d)
+
+    private fun inset(r: RectF, d: Float): RectF = RectF(r.left + d, r.top + d, r.right - d, r.bottom - d)
+
     private fun drawTile(canvas: Canvas, rect: RectF, type: TileType) {
         val cx = rect.centerX()
         val cy = rect.centerY()
-        val rad = cellSize * 0.36f
+        val rad = minOf(rect.width(), rect.height()) * 0.36f
 
         when (type) {
             TileType.JADE -> {
@@ -280,8 +331,7 @@ private fun inset(r: RectF, d: Float): RectF = RectF(r.left + d, r.top + d, r.ri
                 canvas.drawRoundRect(RectF(cx - rad, cy - rad, cx + rad, cy + rad), rad * 0.4f, rad * 0.4f, paint)
                 paint.color = Color.parseColor("#7FD6A0")
                 paint.style = Paint.Style.STROKE
-                paint.strokeWidth = 3f
-                canvas.drawRoundRect(RectF(cx - rad * 0.7f, cy - rad * 0.7f, cx + rad * 0.7f, cy + rad * 0.7f), rad * 0.3f, rad * 0.3f, paint)
+                paint.strokeWidth = 3fcanvas.drawRoundRect(RectF(cx - rad * 0.7f, cy - rad * 0.7f, cx + rad * 0.7f, cy + rad * 0.7f), rad * 0.3f, rad * 0.3f, paint)
                 paint.style = Paint.Style.FILL
             }
             TileType.COIN -> {
@@ -331,11 +381,31 @@ private fun inset(r: RectF, d: Float): RectF = RectF(r.left + d, r.top + d, r.ri
     private fun drawCup(canvas: Canvas, rect: RectF) {
         val cx = rect.centerX()
         val cy = rect.centerY()
-        val rad = cellSize * 0.3f
+        val rad = minOf(rect.width(), rect.height()) * 0.30f
         paint.color = Color.parseColor("#4A90D9")
         canvas.drawRoundRect(RectF(cx - rad, cy - rad, cx + rad, cy + rad), 8f, 8f, paint)
         paint.color = Color.parseColor("#D6E9FF")
         canvas.drawRect(cx - rad * 0.7f, cy - rad * 0.85f, cx + rad * 0.7f, cy - rad * 0.65f, paint)
+    }
+
+    private fun drawBall(canvas: Canvas, rect: RectF) {
+        val cx = rect.centerX()
+        val cy = rect.centerY()
+        val rad = minOf(rect.width(), rect.height()) * 0.40f
+
+        val grad = RadialGradient(cx - rad * 0.3f, cy - rad * 0.3f, rad * 1.6f,
+            intArrayOf(Color.parseColor("#FFFFFF"), Color.parseColor("#9B6BFF"), Color.parseColor("#4A1E8B")),
+            floatArrayOf(0f, 0.5f, 1f), Shader.TileMode.CLAMP)
+        paint.shader = grad
+        canvas.drawCircle(cx, cy, rad, paint)
+        paint.shader = null
+
+        paint.color = Color.parseColor("#FFE066")
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = 3f
+        canvas.drawCircle(cx, cy, rad * 0.72f, paint)
+        paint.style = Paint.Style.FILL
+        paint.color = Color.parseColor("#FFFFFF")canvas.drawCircle(cx - rad * 0.32f, cy - rad * 0.34f, rad * 0.18f, paint)
     }
 
     private fun findLines(): List<Pair<Int, Int>> {
@@ -346,7 +416,7 @@ private fun inset(r: RectF, d: Float): RectF = RectF(r.left + d, r.top + d, r.ri
             for (c in 1 until N) {
                 val a = board[r][c]
                 val b = board[r][c - 1]
-                if (a != null && b != null && !a.isCup && !a.isHoney && !b.isCup && !b.isHoney && a.type == b.type) {
+                if (a != null && b != null && !a.isCup && !a.isHoney && !a.isBall && !b.isCup && !b.isHoney && !b.isBall && a.type == b.type) {
                     run++
                 } else {
                     if (run >= 3) for (k in (c - run) until c) found.add(r to k)
@@ -361,7 +431,7 @@ private fun inset(r: RectF, d: Float): RectF = RectF(r.left + d, r.top + d, r.ri
             for (r in 1 until N) {
                 val a = board[r][c]
                 val b = board[r - 1][c]
-                if (a != null && b != null && !a.isCup && !a.isHoney && !b.isCup && !b.isHoney && a.type == b.type) {
+                if (a != null && b != null && !a.isCup && !a.isHoney && !a.isBall && !b.isCup && !b.isHoney && !b.isBall && a.type == b.type) {
                     run++
                 } else {
                     if (run >= 3) for (k in (r - run) until r) found.add(k to c)
@@ -417,16 +487,50 @@ private fun inset(r: RectF, d: Float): RectF = RectF(r.left + d, r.top + d, r.ri
         val b = board[r2][c2] ?: return
         if (a.isCup || a.isHoney || b.isCup || b.isHoney) return
 
+        if (a.isBall || b.isBall) {
+            val ballPos = if (a.isBall) r1 to c1 else r2 to c2
+            val other = if (a.isBall) b else a
+            movesLeft--
+            explodeBall(ballPos.first, ballPos.second, other.type)
+            resolveBoard()
+            checkState()
+            invalidate()
+            return
+        }
+
         board[r1][c1] = b
         board[r2][c2] = a
 
-        if (findLines().isEmpty()) {board[r1][c1] = a
+        if (findLines().isEmpty()) {
+            board[r1][c1] = a
             board[r2][c2] = b
             return
         }
         movesLeft--
         resolveBoard()
         checkState()
+    }
+
+    private fun explodeBall(r: Int, c: Int, color: TileType) {
+        val goalType = cfg?.goal?.tileType
+        for (rr in 0 until N) for (cc in 0 until N) {
+            val t = board[rr][cc] ?: continue
+            if (t.type == color || (rr == r && cc == c)) {
+                if (!t.isCarpet) {t.isCarpet = true
+                    carpetDone++
+                }
+                if (goalType != null && t.type == goalType && !t.isCup && !t.isHoney) collectedTiles++
+                board[rr][cc] = null
+            }
+        }
+        for (rr in 0 until N) for (cc in 0 until N) {
+            if (board[rr][cc]?.isHoney == true) {
+                board[rr][cc] = Tile(TileType.values().random(random))
+                honeyLeft = (honeyLeft - 1).coerceAtLeast(0)
+            }
+        }
+        score += N * 8
+        collapse()
     }
 
     private fun resolveBoard() {
@@ -527,8 +631,7 @@ private fun inset(r: RectF, d: Float): RectF = RectF(r.left + d, r.top + d, r.ri
         }
 
         val c = ((event.x - boardLeft) / cellSize).toInt()
-        val r = ((event.y - boardTop) / cellSize).toInt()
-        if (r !in 0 until N || c !in 0 until N) return true
+        val r = ((event.y - boardTop) / cellSize).toInt()if (r !in 0 until N || c !in 0 until N) return true
 
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -539,7 +642,8 @@ private fun inset(r: RectF, d: Float): RectF = RectF(r.left + d, r.top + d, r.ri
                 selectedRow = r
                 selectedCol = c
             }
-            MotionEvent.ACTION_MOVE -> {val dx = event.x - dragStartX
+            MotionEvent.ACTION_MOVE -> {
+                val dx = event.x - dragStartX
                 val dy = event.y - dragStartY
                 if (abs(dx) > SWIPE_THRESHOLD || abs(dy) > SWIPE_THRESHOLD) {
                     if (rocketMode && abs(dy) > abs(dx) && dy < 0) {
