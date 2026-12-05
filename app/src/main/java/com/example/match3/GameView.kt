@@ -141,7 +141,8 @@ class GameView(context: Context) : View(context) {
     private fun fillBoard(config: LevelConfig) {
         for (r in 0 until N) for (c in 0 until N) {
             board[r][c] = Tile(pickType(config))
-        }while (findLines().isNotEmpty()) {
+        }
+        while (findLines().isNotEmpty()) {
             findLines().forEach { (r, c) -> board[r][c] = Tile(pickType(config)) }
         }
 
