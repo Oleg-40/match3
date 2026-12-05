@@ -221,7 +221,8 @@ class Progress(context: Context) {
     }
 
     fun buyRocket(): Boolean {
-        if (coins < ROCKET_PRICE) return falsecoins -= ROCKET_PRICE
+        if (coins < ROCKET_PRICE) return false
+        coins -= ROCKET_PRICE
         prefs.edit().putInt("rockets", rockets + 1).apply()
         return true
     }
