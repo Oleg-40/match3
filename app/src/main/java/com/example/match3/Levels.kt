@@ -107,8 +107,7 @@ object Levels {
                 )
             }
 
-            number in 91..200 -> {
-                val type = TileType.values()[rnd.nextInt(6)]
+            number in 91..200 -> {val type = TileType.values()[rnd.nextInt(6)]
                 val cups = 3 + rnd.nextInt(3)
                 val honey = 5 + rnd.nextInt(4)
                 LevelConfig(
@@ -141,6 +140,7 @@ class Progress(context: Context) {
         const val COIN_GRANT_MS = 60L * 60L * 1000L
         const val COIN_GRANT = 50
         const val ROCKET_PRICE = 500
+        const val BALL_PRICE = 300
     }
 
     private val prefs = context.getSharedPreferences("match3", Context.MODE_PRIVATE)
@@ -209,14 +209,24 @@ class Progress(context: Context) {
         return true
     }
 
+    var balls: Int
+        get() = prefs.getInt("balls", 0)
+        set(v) = prefs.edit().putInt("balls", v.coerceAtLeast(0)).apply()
+
+    fun buyBall(): Boolean {
+        if (coins < BALL_PRICE) return false
+        coins -= BALL_PRICE
+        balls += 1
+        return true
+    }
+
     fun buyRocket(): Boolean {
-        if (coins < ROCKET_PRICE) return false
-        coins -= ROCKET_PRICE
+        if (coins < ROCKET_PRICE) return falsecoins -= ROCKET_PRICE
         prefs.edit().putInt("rockets", rockets + 1).apply()
         return true
     }
 
-        var rockets: Int
+    var rockets: Int
         get() = prefs.getInt("rockets", 0)
         set(v) = prefs.edit().putInt("rockets", v.coerceAtLeast(0)).apply()
 }
