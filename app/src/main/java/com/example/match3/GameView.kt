@@ -245,7 +245,8 @@ class GameView(context: Context) : View(context) {
         textPaint.textAlign = Paint.Align.RIGHT
         canvas.drawText("Очки: $score", width - boardLeft, y1, textPaint)
 
-        val icon = cellSize * 0.62fval rowH = cellSize * 0.72f
+        val icon = cellSize * 0.62f
+        val rowH = cellSize * 0.72f
         var rowY = y2 - cellSize * 0.30f
         var rowX = boardLeft
 
@@ -331,7 +332,8 @@ class GameView(context: Context) : View(context) {
                 canvas.drawRoundRect(RectF(cx - rad, cy - rad, cx + rad, cy + rad), rad * 0.4f, rad * 0.4f, paint)
                 paint.color = Color.parseColor("#7FD6A0")
                 paint.style = Paint.Style.STROKE
-                paint.strokeWidth = 3fcanvas.drawRoundRect(RectF(cx - rad * 0.7f, cy - rad * 0.7f, cx + rad * 0.7f, cy + rad * 0.7f), rad * 0.3f, rad * 0.3f, paint)
+                paint.strokeWidth = 3f
+                canvas.drawRoundRect(RectF(cx - rad * 0.7f, cy - rad * 0.7f, cx + rad * 0.7f, cy + rad * 0.7f), rad * 0.3f, rad * 0.3f, paint)
                 paint.style = Paint.Style.FILL
             }
             TileType.COIN -> {
@@ -405,7 +407,8 @@ class GameView(context: Context) : View(context) {
         paint.strokeWidth = 3f
         canvas.drawCircle(cx, cy, rad * 0.72f, paint)
         paint.style = Paint.Style.FILL
-        paint.color = Color.parseColor("#FFFFFF")canvas.drawCircle(cx - rad * 0.32f, cy - rad * 0.34f, rad * 0.18f, paint)
+        paint.color = Color.parseColor("#FFFFFF")
+        canvas.drawCircle(cx - rad * 0.32f, cy - rad * 0.34f, rad * 0.18f, paint)
     }
 
     private fun findLines(): List<Pair<Int, Int>> {
@@ -631,7 +634,8 @@ class GameView(context: Context) : View(context) {
         }
 
         val c = ((event.x - boardLeft) / cellSize).toInt()
-        val r = ((event.y - boardTop) / cellSize).toInt()if (r !in 0 until N || c !in 0 until N) return true
+        val r = ((event.y - boardTop) / cellSize).toInt()
+        if (r !in 0 until N || c !in 0 until N) return true
 
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
