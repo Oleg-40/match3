@@ -78,7 +78,7 @@ class MainActivity : Activity() {
     private fun showLevels() {
         val scroll = ScrollView(this)
         val grid = LinearLayout(this)
-                grid.orientation = LinearLayout.VERTICAL
+        grid.orientation = LinearLayout.VERTICAL
         grid.setPadding(30, 30, 30, 30)
 
         val header = TextView(this)
@@ -103,9 +103,7 @@ class MainActivity : Activity() {
             val unlocked = i <= progress.unlockedLevel
             btn.isEnabled = unlocked
             btn.setTextColor(if (unlocked) Color.WHITE else Color.parseColor("#7A6A5A"))
-            btn.setBackgroundColor(
-                
-                if (i == progress.unlockedLevel) Color.parseColor("#FFB300")
+            btn.setBackgroundColor(if (i == progress.unlockedLevel) Color.parseColor("#FFB300")
                 else if (unlocked) Color.parseColor("#8B4A2D")
                 else Color.parseColor("#2A2018")
             )
@@ -118,6 +116,7 @@ class MainActivity : Activity() {
 
         grid.addView(button("Назад", "#3A2A1E") { showMenu() })
 
+        scroll.addView(grid)
         setContentView(scroll)
     }
 
@@ -136,7 +135,7 @@ class MainActivity : Activity() {
         root.addView(title)
 
         val coins = TextView(this)
-        coins.text = "Монет: ${progress.coins}   Ракет: ${progress.rockets}"
+        coins.text = "Монет: ${progress.coins}   Ракет: ${progress.rockets}   Шаров: ${progress.balls}"
         coins.setTextColor(Color.WHITE)
         coins.textSize = 20f
         coins.gravity = Gravity.CENTER
@@ -150,6 +149,18 @@ class MainActivity : Activity() {
         rocketInfo.gravity = Gravity.CENTER
         rocketInfo.setPadding(0, 0, 0, 20)
         root.addView(rocketInfo)
+
+        val ballInfo = TextView(this)
+        ballInfo.text = "Шар уничтожает все фишки одного цвета.\nНажмите на шар и свайпните на любую фишку."
+        ballInfo.setTextColor(Color.parseColor("#C8B8A8"))
+        ballInfo.textSize = 16f
+        ballInfo.gravity = Gravity.CENTER
+        ballInfo.setPadding(0, 0, 0, 20)
+        root.addView(ballInfo)
+
+        root.addView(button("Купить шар — ${Progress.BALL_PRICE}", "#6B4A9E") {
+            if (progress.buyBall()) showShop()
+        })
 
         root.addView(button("Купить ракету — ${Progress.ROCKET_PRICE}", "#8B4A2D") {
             if (progress.buyRocket()) showShop()
@@ -179,27 +190,31 @@ class MainActivity : Activity() {
             return
         }
         val cfg = Levels.forNumber(level)
+        progress.spendLife()
 
         val root = FrameLayout(this)
         val gv = GameView(this)
         gv.startLevel(cfg)
         gv.setRockets(progress.rockets)
+        gv.setBalls(progress.balls)
 
         gv.onWin = {
             runOnUiThread {
                 val extra = gv.movesLeft * 5
-            progress.coins += cfg.coinsForClear + extra
+                progress.coins += cfg.coinsForClear + extra
                 progress.unlockedLevel = (level + 1).coerceAtMost(Levels.TOTAL)
+                showResult(true, cfg, bonus = extra)
             }
         }
         gv.onLose = {
             runOnUiThread {
-                progress.spendLife()
                 showResult(false, cfg)
             }
         }
         gv.onRocketUsed = {
             progress.rockets -= 1
+        }
+        gv.onBallUsed = {progress.balls -= 1
         }
 
         root.addView(gv, FrameLayout.LayoutParams(-1, -1))
@@ -218,7 +233,7 @@ class MainActivity : Activity() {
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
     }
 
-    private fun showResult(win: Boolean, cfg: LevelConfig, noLives: Boolean = false) {
+    private fun showResult(win: Boolean, cfg: LevelConfig, noLives: Boolean = false, bonus: Int = 0) {
         val root = FrameLayout(this)
         root.setBackgroundColor(Color.parseColor("#1B1410"))
 
@@ -241,7 +256,7 @@ class MainActivity : Activity() {
         val info = TextView(this)
         info.text = when {
             noLives -> "Следующая жизнь через " + infoNextLife()
-            win -> "+${cfg.coinsForClear} монет и по 5 за каждый оставшийся ход"
+            win -> "+${cfg.coinsForClear + bonus} монет (из них $bonus за оставшиеся ходы)"
             else -> "Жизней осталось: ${progress.lives()}\nСледующая через: " + infoNextLife()
         }
         info.setTextColor(Color.WHITE)
